@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HESCO Bill Estimator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f5a623">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HESCO">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0f10;--panel:#141618;--card:#1a1d20;--border:#2a2e32;
+  --amber:#f5a623;--amber2:#ffcc5c;--green:#4caf7d;--red:#e05c5c;--blue:#5b9bd5;--purple:#9b7fd4;
+  --text:#e8e4dc;--muted:#7a8088;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--display:'Rajdhani',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;padding:0 0 80px;}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#111416,#181c20);border-bottom:2px solid var(--amber);padding:18px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.logo-icon{width:44px;height:44px;background:var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+header h1{font-family:var(--display);font-size:1.8rem;font-weight:700;letter-spacing:2px;color:var(--amber);line-height:1;}
+header p{font-size:0.7rem;color:var(--muted);letter-spacing:1px;margin-top:3px;font-family:var(--mono);text-transform:uppercase;}
+.month-badge{margin-left:auto;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px 14px;text-align:right;}
+.month-badge label{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);display:block;margin-bottom:3px;}
+.month-badge select{background:transparent;border:none;color:var(--amber2);font-family:var(--display);font-size:0.95rem;font-weight:600;cursor:pointer;outline:none;}
+.month-badge select option{background:#1a1d20;color:var(--text);}
+
+/* LAYOUT */
+main{max-width:1200px;margin:0 auto;padding:24px 18px;}
+.slabel{font-family:var(--mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.slabel::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* SETTINGS STRIP */
+.settings-strip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+@media(max-width:680px){.settings-strip{grid-template-columns:1fr;}}
+.sfield label{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;font-family:var(--mono);display:block;margin-bottom:5px;}
+.sfield input,.sfield select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:0.82rem;padding:7px 10px;outline:none;transition:border-color .15s;}
+.sfield input:focus,.sfield select:focus{border-color:var(--amber);}
+.sfield select option{background:#1a1d20;color:var(--text);}
+.sfield .hint{font-size:0.6rem;color:var(--muted);margin-top:4px;font-family:var(--sans);line-height:1.5;}
+
+/* QUICK ENTRY TABLE */
+.qe-card{background:var(--card);border:2px solid var(--amber);border-radius:12px;overflow:hidden;margin-bottom:24px;}
+.qe-head{background:linear-gradient(90deg,#1e2226,#181c20);padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.qe-head h3{font-family:var(--display);font-size:1rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);}
+.qe-head span{font-family:var(--mono);font-size:0.63rem;color:var(--muted);}
+.qe-body{padding:16px 20px 20px;overflow-x:auto;}
+.entry-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:0.8rem;min-width:820px;}
+.entry-table thead th{text-align:left;font-size:0.6rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);padding:0 8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.entry-table tbody td{padding:7px 8px 0;vertical-align:middle;}
+.entry-table input[type=date],.entry-table input[type=number],.entry-table input[type=text]{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:0.8rem;padding:7px 9px;outline:none;transition:border-color .15s;}
+.entry-table input:focus{border-color:var(--amber);}
+.entry-table input.au{color:var(--amber2);background:#111416;cursor:default;}
+.entry-table input.au.err{color:var(--red);}
+.mcol{background:var(--panel);border-radius:6px;padding:5px 10px;display:flex;align-items:center;gap:6px;margin-bottom:2px;}
+.mcol .mn{font-family:var(--mono);font-size:0.6rem;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:1px 6px;}
+.mcol .ml{font-family:var(--display);font-size:0.85rem;font-weight:700;color:var(--text);}
+.qsep{width:12px;padding:0!important;}
+.qsep-line{width:1px;padding:0!important;}
+.sub-row td{padding-top:12px!important;}
+.sub-btn{width:100%;background:var(--amber);border:none;border-radius:7px;color:#0d0f10;font-family:var(--display);font-size:1rem;font-weight:700;letter-spacing:2px;padding:10px 0;cursor:pointer;transition:background .15s,transform .1s;text-transform:uppercase;}
+.sub-btn:hover{background:var(--amber2);}
+.sub-btn:active{transform:scale(.98);}
+.qe-note{margin-top:9px;font-size:0.66rem;color:var(--muted);font-family:var(--mono);}
+.qe-note span{color:var(--amber);}
+
+/* MONTH CLOSE BANNER */
+.month-close-bar{background:linear-gradient(90deg,#1a2010,#161c10);border:1px solid var(--green);border-radius:10px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.month-close-bar .mc-icon{font-size:1.3rem;}
+.month-close-bar .mc-info{flex:1;}
+.month-close-bar .mc-info h4{font-family:var(--display);font-size:0.95rem;font-weight:700;letter-spacing:1.5px;color:var(--green);text-transform:uppercase;}
+.month-close-bar .mc-info p{font-family:var(--mono);font-size:0.62rem;color:var(--muted);margin-top:2px;}
+.mc-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.mc-btn{background:var(--green);border:none;border-radius:7px;color:#0d0f10;font-family:var(--display);font-size:0.9rem;font-weight:700;letter-spacing:1.5px;padding:9px 18px;cursor:pointer;transition:opacity .15s,transform .1s;text-transform:uppercase;}
+.mc-btn:hover{opacity:.85;}
+.mc-btn:active{transform:scale(.97);}
+.mc-btn.danger{background:var(--red);color:#fff;}
+.mc-btn.outline{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.mc-btn.outline:hover{border-color:var(--amber);color:var(--amber);}
+
+/* METERS GRID */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
+@media(max-width:720px){.mgrid{grid-template-columns:1fr;}}
+
+/* METER CARD */
+.mcard{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.mcard-head{background:linear-gradient(90deg,#1e2226,#181c20);padding:13px 17px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.mnum-badge{font-family:var(--mono);font-size:0.68rem;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:2px 8px;letter-spacing:1px;}
+.mname{font-family:var(--display);font-size:1.1rem;font-weight:700;letter-spacing:1px;color:var(--text);}
+.mcard-body{padding:14px 17px;}
+.flex-btw{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;flex-wrap:wrap;gap:6px;}
+.lbl-sm{font-size:0.68rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;}
+.rst-btn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:4px 10px;font-size:0.68rem;font-family:var(--mono);cursor:pointer;transition:all .15s;}
+.rst-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:13px;}
+.stat-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+.stat-box.highlight{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.04);}
+.stat-box.green-box{border-color:rgba(76,175,125,.3);background:rgba(76,175,125,.04);}
+.stat-box.red-box{border-color:rgba(224,92,92,.3);background:rgba(224,92,92,.04);}
+.stat-lbl{font-family:var(--mono);font-size:0.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.stat-val{font-family:var(--mono);font-size:1.15rem;font-weight:500;line-height:1.1;}
+.stat-sub{font-size:0.6rem;color:var(--muted);margin-top:3px;}
+
+/* READING LOG TABLE */
+.log-wrap{max-height:185px;overflow-y:auto;margin-bottom:13px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.log-empty{text-align:center;color:var(--muted);font-size:0.75rem;font-family:var(--mono);padding:20px 0;border:1px dashed var(--border);border-radius:7px;letter-spacing:.5px;}
+.log-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:0.72rem;table-layout:fixed;}
+.log-table thead th{color:var(--muted);font-size:0.6rem;text-transform:uppercase;letter-spacing:.8px;padding:4px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+.log-table thead th:nth-child(1){width:86px;}
+.log-table thead th:nth-child(2){width:66px;}
+.log-table thead th:nth-child(3){width:66px;}
+.log-table thead th:nth-child(4){width:52px;}
+.log-table thead th:nth-child(5){width:52px;}
+.log-table thead th:nth-child(6){width:auto;}
+.log-table thead th:nth-child(7){width:28px;}
+.log-table tbody tr{border-bottom:1px solid #1f2226;}
+.log-table tbody tr:last-child{border-bottom:none;}
+.log-table tbody tr:hover{background:#1d2023;}
+.log-table td{padding:6px 8px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.td-units{color:var(--amber2);font-weight:500;}
+.td-rate{color:var(--green);font-size:0.67rem;}
+.td-interval{color:var(--blue);font-size:0.67rem;}
+.del-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:3px;transition:color .15s,background .15s;}
+.del-btn:hover{color:var(--red);background:rgba(224,92,92,.1);}
+
+/* BILL PREVIEW */
+.bill-preview{border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:0.78rem;}
+.bill-hdr{background:#111416;padding:10px 14px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2px solid var(--amber);gap:10px;}
+.bill-hdr-title{font-family:var(--display);font-size:0.9rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);}
+.bill-hdr-sub{font-family:var(--mono);font-size:0.6rem;color:var(--muted);margin-top:2px;}
+.bill-hdr-meta{font-family:var(--mono);font-size:0.62rem;color:var(--muted);text-align:right;white-space:nowrap;}
+.bill-row{display:flex;justify-content:space-between;align-items:center;padding:5px 14px;border-bottom:1px solid #1c1f22;gap:10px;}
+.bill-row:last-child{border-bottom:none;}
+.bill-row.grp-hdr{background:#161a1d;padding:5px 14px;}
+.bill-row.grp-hdr span{font-family:var(--mono);font-size:0.58rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);}
+.bill-row .bk{color:var(--muted);font-size:0.73rem;font-family:var(--sans);}
+.bill-row .bv{font-family:var(--mono);font-size:0.73rem;color:var(--text);white-space:nowrap;}
+.bill-row .bv.pos{color:var(--amber2);}
+.bill-row.sub-total{background:#13161a;}
+.bill-row.sub-total .bk{font-weight:600;color:var(--text);font-family:var(--sans);}
+.bill-row.sub-total .bv{color:var(--amber);font-weight:500;}
+.bill-row.grand-total{background:linear-gradient(90deg,#1a2010,#111);border-top:2px solid var(--amber);padding:11px 14px;}
+.bill-row.grand-total .bk{font-family:var(--display);font-size:1rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text);}
+.bill-row.grand-total .bv{font-family:var(--mono);font-size:1.3rem;color:var(--amber);}
+.bill-row.late-row{background:#1a1010;border-top:1px dashed #3a2020;}
+.bill-row.late-row .bk{color:var(--red);font-size:0.72rem;}
+.bill-row.late-row .bv{color:var(--red);font-family:var(--mono);}
+.bill-no-data{text-align:center;padding:24px 14px;color:var(--muted);font-size:0.75rem;font-family:var(--mono);}
+
+/* COMBINED */
+.combined-wrap{background:linear-gradient(135deg,#1a1d20,#161a1d);border:2px solid var(--amber);border-radius:14px;overflow:hidden;margin-bottom:20px;}
+.combined-hdr{background:#111416;border-bottom:1px solid rgba(245,166,35,.3);padding:12px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.combined-hdr h2{font-family:var(--display);font-size:1.1rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);}
+.combined-hdr .chdr-sub{font-family:var(--mono);font-size:0.62rem;color:var(--muted);}
+.combined-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;}
+@media(max-width:600px){.combined-body{grid-template-columns:1fr;}}
+.citem{padding:18px 22px;border-right:1px solid var(--border);}
+.citem:last-child{border-right:none;}
+.citem h4{font-family:var(--mono);font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;}
+.citem .camt{font-family:var(--mono);font-size:1.5rem;color:var(--text);}
+.citem .cmeta{font-size:0.68rem;color:var(--muted);margin-top:3px;}
+.citem.grand{background:rgba(245,166,35,.05);}
+.citem.grand .camt{color:var(--amber);font-size:2rem;}
+.citem.grand h4{color:var(--amber);}
+
+/* COMBINED STATS */
+.combined-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--border);}
+@media(max-width:600px){.combined-stats{grid-template-columns:1fr 1fr;}}
+.cs-item{padding:12px 22px;border-right:1px solid var(--border);}
+.cs-item:last-child{border-right:none;}
+.cs-item .cs-lbl{font-family:var(--mono);font-size:0.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.cs-item .cs-val{font-family:var(--mono);font-size:1rem;color:var(--text);}
+.cs-item .cs-sub{font-size:0.6rem;color:var(--muted);margin-top:2px;}
+
+/* MONTH HISTORY */
+.history-wrap{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+.history-hdr{background:#111416;padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.history-hdr h3{font-family:var(--display);font-size:0.95rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--purple);}
+.history-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:0.72rem;}
+.history-table thead th{color:var(--muted);font-size:0.58rem;text-transform:uppercase;letter-spacing:.8px;padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;}
+.history-table tbody tr{border-bottom:1px solid #1f2226;}
+.history-table tbody tr:last-child{border-bottom:none;}
+.history-table tbody tr:hover{background:#1d2023;}
+.history-table td{padding:8px 12px;vertical-align:middle;}
+.hist-month{color:var(--amber2);font-weight:500;}
+.hist-bill{color:var(--amber);}
+.hist-units{color:var(--text);}
+.hist-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 5px;border-radius:3px;transition:all .15s;}
+.hist-del:hover{color:var(--red);}
+.history-empty{text-align:center;padding:20px;color:var(--muted);font-size:0.72rem;font-family:var(--mono);}
+
+/* TARIFF REFERENCE */
+details{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:14px;}
+summary{padding:13px 18px;cursor:pointer;font-family:var(--display);font-size:0.9rem;font-weight:600;letter-spacing:1px;color:var(--muted);text-transform:uppercase;list-style:none;display:flex;align-items:center;gap:8px;user-select:none;}
+summary::before{content:'▶';font-size:0.58rem;transition:transform .2s;}
+details[open] summary::before{transform:rotate(90deg);}
+summary:hover{color:var(--text);}
+.tref-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;padding:0 18px 18px;}
+@media(max-width:680px){.tref-body{grid-template-columns:1fr;}}
+.tref-col h4{font-family:var(--display);font-size:0.82rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+.tref-col.prot h4{color:var(--green);}
+.tref-col.nprot h4{color:var(--red);}
+.tref-col.tax h4{color:var(--blue);}
+.trow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.7rem;padding:5px 8px;border-radius:4px;margin-bottom:2px;}
+.trow:nth-child(odd){background:var(--panel);}
+.trow .ts{color:var(--muted);}
+.trow .tr{color:var(--amber2);font-weight:500;}
+.trow.tx .tr{color:var(--blue);}
+.trow.curr-slab{border-left:2px solid var(--amber);padding-left:6px;}
+.trow.curr-slab .ts{color:var(--text);}
+.trow.curr-slab .tr{color:var(--amber);}
+.slab-note{font-family:var(--mono);font-size:0.6rem;color:var(--muted);padding:6px 8px;font-style:italic;}
+
+/* DISCLAIMER */
+.disclaimer{padding:12px 16px;background:rgba(245,166,35,.05);border:1px solid rgba(245,166,35,.2);border-radius:8px;font-size:0.7rem;color:var(--muted);line-height:1.7;}
+.disclaimer strong{color:var(--amber);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--card);border:1px solid var(--amber);border-radius:14px;padding:24px 28px;max-width:480px;width:100%;}
+.modal h3{font-family:var(--display);font-size:1.1rem;font-weight:700;letter-spacing:2px;color:var(--amber);text-transform:uppercase;margin-bottom:6px;}
+.modal p{font-family:var(--mono);font-size:0.72rem;color:var(--muted);margin-bottom:18px;line-height:1.6;}
+.modal-summary{background:var(--panel);border-radius:8px;padding:14px 16px;margin-bottom:18px;}
+.modal-summary .ms-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.75rem;padding:4px 0;border-bottom:1px solid var(--border);}
+.modal-summary .ms-row:last-child{border-bottom:none;padding-top:8px;margin-top:2px;}
+.modal-summary .ms-row .mk{color:var(--muted);}
+.modal-summary .ms-row .mv{color:var(--text);}
+.modal-summary .ms-row.total .mk{color:var(--amber2);font-weight:600;}
+.modal-summary .ms-row.total .mv{color:var(--amber);font-size:0.9rem;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+.modal-btn{border:none;border-radius:7px;font-family:var(--display);font-size:0.9rem;font-weight:700;letter-spacing:1.5px;padding:9px 20px;cursor:pointer;text-transform:uppercase;transition:opacity .15s;}
+.modal-btn.confirm{background:var(--green);color:#0d0f10;}
+.modal-btn.cancel{background:var(--border);color:var(--muted);}
+.modal-btn:hover{opacity:.85;}
+
+/* PROGRESS BAR */
+.progress-bar-wrap{margin-bottom:8px;}
+.progress-bar-lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.6rem;color:var(--muted);margin-bottom:4px;}
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width .3s;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">&#9889;</div>
+  <div>
+    <h1>HESCO BILL ESTIMATOR</h1>
+    <p>Hyderabad Electric Supply Company &middot; Single Phase Residential &middot; NEPRA SRO 279(I)/2026</p>
+  </div>
+  <div class="month-badge">
+    <label>Billing Month</label>
+    <select id="billingMonth"></select>
+  </div>
+</header>
+
+<main>
+
+  <!-- SETTINGS -->
+  <div class="slabel">Settings &amp; Variable Charges</div>
+  <div class="settings-strip">
+    <div class="sfield">
+      <label>FPA &mdash; Fuel Price Adjustment (Rs / unit)</label>
+      <input type="number" id="g-fpa" value="0" step="0.01" oninput="saveSettings();renderAll()">
+      <div class="hint">Get from your last HESCO bill or NEPRA announcement. Can be negative.</div>
+    </div>
+    <div class="sfield">
+      <label>Meter A (#80109) &mdash; Tariff Category</label>
+      <select id="g-tariff-m1" onchange="saveSettings();renderAll()">
+        <option value="P">&#128994; Protected (&le;200 units avg / 6 months)</option>
+        <option value="N">&#128308; Non-Protected</option>
+      </select>
+    </div>
+    <div class="sfield">
+      <label>Meter B (#80118) &mdash; Tariff Category</label>
+      <select id="g-tariff-m2" onchange="saveSettings();renderAll()">
+        <option value="P">&#128994; Protected (&le;200 units avg / 6 months)</option>
+        <option value="N">&#128308; Non-Protected</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- QUICK ENTRY TABLE -->
+  <div class="slabel">Quick Entry &mdash; Both Meters at Once</div>
+  <div class="qe-card">
+    <div class="qe-head">
+      <h3>&#9889; Enter Readings</h3>
+      <span>&mdash; enter every ~3 days for accurate projections</span>
+    </div>
+    <div class="qe-body">
+      <table class="entry-table">
+        <thead>
+          <tr>
+            <th style="width:130px;">Date</th>
+            <th colspan="3">
+              <div class="mcol"><span class="mn">#80109</span><span class="ml">Meter A</span></div>
+            </th>
+            <td class="qsep"></td>
+            <th colspan="3">
+              <div class="mcol"><span class="mn">#80118</span><span class="ml">Meter B</span></div>
+            </th>
+            <td class="qsep"></td>
+            <th></th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>Prev Reading</th><th>Curr Reading</th><th>Units</th>
+            <td class="qsep-line"></td>
+            <th>Prev Reading</th><th>Curr Reading</th><th>Units</th>
+            <td class="qsep-line"></td>
+            <th style="min-width:160px;">Remarks <span style="color:var(--amber);font-size:0.55rem;">(optional)</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="date" id="qe-date"></td>
+            <td><input type="number" id="qe-prev-m1" placeholder="e.g. 10450" min="0" oninput="qeCalc('m1')"></td>
+            <td><input type="number" id="qe-curr-m1" placeholder="e.g. 10520" min="0" oninput="qeCalc('m1')"></td>
+            <td><input type="number" id="qe-units-m1" class="au" readonly placeholder="—"></td>
+            <td class="qsep-line"></td>
+            <td><input type="number" id="qe-prev-m2" placeholder="e.g. 8230" min="0" oninput="qeCalc('m2')"></td>
+            <td><input type="number" id="qe-curr-m2" placeholder="e.g. 8310" min="0" oninput="qeCalc('m2')"></td>
+            <td><input type="number" id="qe-units-m2" class="au" readonly placeholder="—"></td>
+            <td class="qsep-line"></td>
+            <td><input type="text" id="qe-remarks" placeholder="e.g. Mid-month, AC started…" style="min-width:160px;"></td>
+          </tr>
+          <tr class="sub-row">
+            <td colspan="10">
+              <button class="sub-btn" onclick="submitAll()">&#10003; Add Both Readings</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="qe-note">Leave a meter blank to skip it. Units are <span>auto-calculated</span>. Take readings every ~3 days for best projections.</div>
+    </div>
+  </div>
+
+  <!-- MONTH CLOSE -->
+  <div class="slabel">Month Management</div>
+  <div class="month-close-bar">
+    <div class="mc-icon">&#128197;</div>
+    <div class="mc-info">
+      <h4>&#10003; Close Month &amp; Archive</h4>
+      <p id="mc-desc">Save current month's readings and bill to history, then start fresh for the next month.</p>
+    </div>
+    <div class="mc-actions">
+      <button class="mc-btn" onclick="openCloseModal()">Close Month</button>
+      <button class="mc-btn outline" onclick="exportMonth()">&#8595; Export CSV</button>
+      <button class="mc-btn outline" onclick="exportBackup()" title="Save all readings to a JSON file on your PC — won't be lost even if browser resets">&#128190; Backup Data</button>
+      <button class="mc-btn outline" onclick="importBackup()" title="Restore readings from a backup JSON file">&#128228; Restore Backup</button>
+    </div>
+  </div>
+
+  <!-- METER CARDS -->
+  <div class="slabel">Meter Reading Log &amp; Bill Estimate</div>
+  <div class="mgrid" id="mgrid"></div>
+
+  <!-- COMBINED SUMMARY -->
+  <div class="slabel">Combined Summary &mdash; Both Meters</div>
+  <div class="combined-wrap">
+    <div class="combined-hdr">
+      <h2>&#9889; Total Payable</h2>
+      <span class="chdr-sub">Estimated &middot; All government charges inclusive</span>
+    </div>
+    <div class="combined-body">
+      <div class="citem" id="comb-m1">
+        <h4>Meter A &middot; #80109</h4>
+        <div class="camt">Rs 0</div>
+        <div class="cmeta">0 units</div>
+      </div>
+      <div class="citem" id="comb-m2">
+        <h4>Meter B &middot; #80118</h4>
+        <div class="camt">Rs 0</div>
+        <div class="cmeta">0 units</div>
+      </div>
+      <div class="citem grand" id="comb-grand">
+        <h4>&#9889; Grand Total</h4>
+        <div class="camt">Rs 0</div>
+        <div class="cmeta">Both meters combined</div>
+      </div>
+    </div>
+    <div class="combined-stats" id="combined-stats"></div>
+  </div>
+
+  <!-- MONTH HISTORY -->
+  <div class="slabel">Month History &mdash; Archived Bills</div>
+  <div class="history-wrap">
+    <div class="history-hdr">
+      <h3>&#128202; Past Months</h3>
+      <button class="rst-btn" onclick="clearHistory()" style="font-size:0.65rem;">Clear All History</button>
+    </div>
+    <div id="history-body"></div>
+  </div>
+
+  <!-- TARIFF REFERENCE -->
+  <details id="tariff-details">
+    <summary>&#9889; Current Tariff &amp; Slab Rates (NEPRA SRO 279(I)/2026)</summary>
+    <div class="tref-body">
+      <div class="tref-col prot">
+        <h4>&#10003; Protected Tariff</h4>
+        <div class="slab-note">For consumers averaging ≤200 units/month over last 6 months</div>
+        <div class="trow" id="ps1"><span class="ts">1 – 100 units</span><span class="tr">Rs 10.54 / unit</span></div>
+        <div class="trow" id="ps2"><span class="ts">101 – 200 units</span><span class="tr">Rs 13.01 / unit</span></div>
+        <div class="slab-note" style="margin-top:6px;color:var(--green);">Max Protected bill: Rs 1,354 energy only</div>
+      </div>
+      <div class="tref-col nprot">
+        <h4>&#10007; Non-Protected Tariff</h4>
+        <div class="trow" id="ns1"><span class="ts">1 – 100 units</span><span class="tr">Rs 22.44 / unit</span></div>
+        <div class="trow" id="ns2"><span class="ts">101 – 200 units</span><span class="tr">Rs 28.91 / unit</span></div>
+        <div class="trow" id="ns3"><span class="ts">201 – 300 units</span><span class="tr">Rs 33.10 / unit</span></div>
+        <div class="trow" id="ns4"><span class="ts">301 – 400 units</span><span class="tr">Rs 36.46 / unit</span></div>
+        <div class="trow" id="ns5"><span class="ts">401 – 500 units</span><span class="tr">Rs 38.95 / unit</span></div>
+        <div class="trow" id="ns6"><span class="ts">501 – 600 units</span><span class="tr">Rs 40.22 / unit</span></div>
+        <div class="trow" id="ns7"><span class="ts">601 – 700 units</span><span class="tr">Rs 41.85 / unit</span></div>
+        <div class="trow" id="ns8"><span class="ts">701+ units</span><span class="tr">Rs 47.20 / unit</span></div>
+      </div>
+      <div class="tref-col tax">
+        <h4>&#9878; Govt Taxes &amp; Charges</h4>
+        <div class="trow tx"><span class="ts">FC Surcharge</span><span class="tr">Rs 0.43 / unit</span></div>
+        <div class="trow tx"><span class="ts">NJ Surcharge</span><span class="tr">Rs 0.10 / unit</span></div>
+        <div class="trow tx"><span class="ts">Electricity Duty (ED)</span><span class="tr">1.5% of Energy</span></div>
+        <div class="trow tx"><span class="ts">GST</span><span class="tr">18% of (Energy+FPA)</span></div>
+        <div class="trow tx"><span class="ts">TV License (PTV)</span><span class="tr">Rs 35 / month</span></div>
+        <div class="trow tx"><span class="ts">Min. Customer Charge</span><span class="tr">Rs 75 / month</span></div>
+        <div class="trow tx"><span class="ts">Late Payment</span><span class="tr">+10% after due date</span></div>
+        <div class="slab-note" style="margin-top:6px;">Effective: February 2026</div>
+      </div>
+    </div>
+  </details>
+
+  <div class="disclaimer" style="margin-top:14px;">
+    <strong>Tariff Source:</strong> NEPRA <strong>S.R.O 279(I)/2026</strong> (February 2026) — Uniform Consumer-End Tariff for XWDISCOs including HESCO. &nbsp;
+    <strong>Disclaimer:</strong> This is an <strong>estimate only</strong>. Actual bill may vary due to: monthly FPA changes, Quarterly Tariff Adjustment (QTR), prior arrears, income tax on bills &gt; Rs 25,000, and HESCO-specific corrections. Protected consumers averaged ≤200 units for last 6 consecutive months. &nbsp;&#128222; HESCO Helpline: <strong>118</strong>
+  </div>
+
+</main>
+
+<!-- MONTH CLOSE MODAL -->
+<div class="modal-overlay" id="closeModal">
+  <div class="modal">
+    <h3>&#128197; Close Month</h3>
+    <p>Archive the current month's readings and bill estimate to history. Readings will be cleared for the new month.</p>
+    <div class="modal-summary" id="modal-summary"></div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn confirm" onclick="confirmCloseMonth()">&#10003; Archive &amp; Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const METERS = [
+  { id:'m1', num:'80109', label:'Meter A' },
+  { id:'m2', num:'80118', label:'Meter B' }
+];
+
+// NEPRA SRO 279(I)/2026 — February 2026 (Uniform Tariff, XWDISCOs incl. HESCO)
+const SLABS = {
+  P: [
+    {from:0,   to:100,      rate:10.54},
+    {from:101, to:200,      rate:13.01}
+  ],
+  N: [
+    {from:0,   to:100,      rate:22.44},
+    {from:101, to:200,      rate:28.91},
+    {from:201, to:300,      rate:33.10},
+    {from:301, to:400,      rate:36.46},
+    {from:401, to:500,      rate:38.95},
+    {from:501, to:600,      rate:40.22},
+    {from:601, to:700,      rate:41.85},
+    {from:701, to:Infinity, rate:47.20}
+  ]
+};
+
+const CHARGES = {
+  FC:   0.43,
+  NJ:   0.10,
+  ED:   0.015,
+  GST:  0.18,
+  TV:   35,
+  MR:   75,
+  LATE: 0.10
+};
+
+const READING_INTERVAL_DAYS = 3; // user takes readings every 3 days
+
+// ── Permanent Storage (IndexedDB) ──────────────────────────────────────────
+// IndexedDB survives Chrome updates, cache clears, and browser storage cleanup.
+// localStorage is used only as a fast fallback for settings (small data).
+
+const DB_NAME    = 'HescoDB';
+const DB_VERSION = 1;
+const STORE      = 'kvstore';
+let   db         = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (db) { resolve(db); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+function dbGet(key) {
+  return openDB().then(d => new Promise((resolve, reject) => {
+    const tx  = d.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror   = e => reject(e.target.error);
+  }));
+}
+
+function dbSet(key, val) {
+  return openDB().then(d => new Promise((resolve, reject) => {
+    const tx  = d.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).put(val, key);
+    req.onsuccess = () => resolve();
+    req.onerror   = e => reject(e.target.error);
+  }));
+}
+
+function dbGetAll() {
+  // Returns {key: value} for all entries — used for export
+  return openDB().then(d => new Promise((resolve, reject) => {
+    const tx    = d.transaction(STORE, 'readonly');
+    const store = tx.objectStore(STORE);
+    const keys  = [], vals = [], out = {};
+    store.openCursor().onsuccess = e => {
+      const cursor = e.target.result;
+      if (cursor) { out[cursor.key] = cursor.value; cursor.continue(); }
+      else resolve(out);
+    };
+  }));
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
+const state = {};
+METERS.forEach(m => { state[m.id] = { readings: [] }; });
+
+async function loadAllState() {
+  for (const m of METERS) {
+    const val = await dbGet('hesco5_' + m.id);
+    state[m.id] = val ? val : { readings: [] };
+  }
+  // Settings
+  const fpa = await dbGet('hesco5_fpa');
+  const t1  = await dbGet('hesco5_t1');
+  const t2  = await dbGet('hesco5_t2');
+  if (fpa != null) document.getElementById('g-fpa').value = fpa;
+  if (t1  != null) document.getElementById('g-tariff-m1').value = t1;
+  if (t2  != null) document.getElementById('g-tariff-m2').value = t2;
+  // History
+  const hist = await dbGet('hesco5_history');
+  if (hist) _history = hist;
+
+  // Migrate old localStorage data (one-time, then clear)
+  if (!val_migrated()) {
+    migrateFromLocalStorage();
+  }
+
+  renderAll();
+}
+
+function val_migrated() {
+  return localStorage.getItem('hesco_idb_migrated') === '1';
+}
+
+function migrateFromLocalStorage() {
+  let migrated = false;
+  METERS.forEach(m => {
+    const old = localStorage.getItem('hesco5_' + m.id);
+    if (old) { try { const parsed = JSON.parse(old); if (parsed.readings?.length) { state[m.id] = parsed; dbSet('hesco5_' + m.id, parsed); migrated = true; } } catch(e){} }
+  });
+  const oldH = localStorage.getItem('hesco5_history');
+  if (oldH) { try { const parsed = JSON.parse(oldH); if (parsed.length) { _history = parsed; dbSet('hesco5_history', parsed); migrated = true; } } catch(e){} }
+  const oldFpa = localStorage.getItem('hesco5_fpa');
+  const oldT1  = localStorage.getItem('hesco5_t1');
+  const oldT2  = localStorage.getItem('hesco5_t2');
+  if (oldFpa) { dbSet('hesco5_fpa', oldFpa); document.getElementById('g-fpa').value = oldFpa; }
+  if (oldT1)  { dbSet('hesco5_t1', oldT1);  document.getElementById('g-tariff-m1').value = oldT1; }
+  if (oldT2)  { dbSet('hesco5_t2', oldT2);  document.getElementById('g-tariff-m2').value = oldT2; }
+  if (migrated) { console.log('[HESCO] Migrated old data from localStorage to IndexedDB.'); }
+  localStorage.setItem('hesco_idb_migrated', '1');
+}
+
+let _history = [];
+
+function save(mid) { dbSet('hesco5_' + mid, state[mid]); }
+function saveSettings() {
+  dbSet('hesco5_fpa', document.getElementById('g-fpa').value);
+  dbSet('hesco5_t1',  document.getElementById('g-tariff-m1').value);
+  dbSet('hesco5_t2',  document.getElementById('g-tariff-m2').value);
+}
+
+// History (in-memory + persisted to IDB)
+function getHistory()    { return _history; }
+function saveHistory(h)  { _history = h; dbSet('hesco5_history', h); }
+
+// ── Backup / Restore (so you can save a copy to your PC) ──────────────────
+async function exportBackup() {
+  const data = await dbGetAll();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'HESCO_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+function importBackup() {
+  const inp = document.createElement('input');
+  inp.type  = 'file';
+  inp.accept= '.json';
+  inp.onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    try {
+      const data = JSON.parse(text);
+      for (const [k, v] of Object.entries(data)) await dbSet(k, v);
+      // Reload state
+      for (const m of METERS) {
+        const val = await dbGet('hesco5_' + m.id);
+        if (val) state[m.id] = val;
+      }
+      const hist = await dbGet('hesco5_history');
+      if (hist) _history = hist;
+      const fpa = await dbGet('hesco5_fpa');
+      const t1  = await dbGet('hesco5_t1');
+      const t2  = await dbGet('hesco5_t2');
+      if (fpa != null) document.getElementById('g-fpa').value = fpa;
+      if (t1  != null) document.getElementById('g-tariff-m1').value = t1;
+      if (t2  != null) document.getElementById('g-tariff-m2').value = t2;
+      renderAll();
+      alert('✅ Backup restored successfully!');
+    } catch(err) {
+      alert('❌ Invalid backup file: ' + err.message);
+    }
+  };
+  inp.click();
+}
+
+// ── Calculation ────────────────────────────────────────────────────────────
+function calcEnergy(units, tariff) {
+  if (units <= 0) return { total: 0, lines: [] };
+  let rem = units, total = 0, lines = [];
+  for (const s of SLABS[tariff]) {
+    if (rem <= 0) break;
+    const sz   = s.to === Infinity ? rem : (s.to - s.from + 1);
+    const used = Math.min(rem, sz);
+    const cost = used * s.rate;
+    total += cost; rem -= used;
+    const lbl = s.to === Infinity ? `${s.from + 1}+ units` : `${s.from + 1}–${s.to} units`;
+    lines.push({ lbl, used, rate: s.rate, cost });
+  }
+  return { total, lines };
+}
+
+function calcBill(units, tariff, fpa) {
+  if (units <= 0) return null;
+  const { total: energy, lines } = calcEnergy(units, tariff);
+  const fpaAmt = fpa * units;
+  const fcAmt  = CHARGES.FC  * units;
+  const njAmt  = CHARGES.NJ  * units;
+  const edAmt  = CHARGES.ED  * (energy + fpaAmt + fcAmt + njAmt);
+  const gstAmt = CHARGES.GST * (energy + fpaAmt + fcAmt + njAmt);
+  const tv     = CHARGES.TV;
+  const mr     = CHARGES.MR;
+  const current = energy + fpaAmt + fcAmt + njAmt + edAmt + gstAmt + tv + mr;
+  const lateAmt = CHARGES.LATE * current;
+  return { energy, lines, fpaAmt, fcAmt, njAmt, edAmt, gstAmt, tv, mr, current, lateAmt };
+}
+
+function totalUnits(mid) {
+  return state[mid].readings.reduce((s, r) => s + Math.max(0, r.curr - r.prev), 0);
+}
+
+// ── Advanced Stats ──────────────────────────────────────────────────────────
+function advancedStats(mid) {
+  const readings = state[mid].readings;
+  if (!readings.length) return null;
+
+  // Sort by date
+  const sorted = [...readings].sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  const units = totalUnits(mid);
+  const dates = sorted.map(r => new Date(r.date));
+  const firstDate = dates[0];
+  const lastDate  = dates[dates.length - 1];
+  const daySpan   = Math.max(1, Math.round((lastDate - firstDate) / (1000*60*60*24)));
+
+  // Daily avg
+  const dailyAvg = daySpan > 0 && readings.length > 1 ? units / daySpan : null;
+
+  // Projected monthly (30 days)
+  const projected30 = dailyAvg ? dailyAvg * 30 : null;
+
+  // Units per reading interval
+  const unitsPerInterval = dailyAvg ? dailyAvg * READING_INTERVAL_DAYS : null;
+
+  // Peak reading (biggest single interval)
+  let peakUnits = 0, peakDate = null;
+  for (let i = 0; i < sorted.length; i++) {
+    const u = Math.max(0, sorted[i].curr - sorted[i].prev);
+    if (u > peakUnits) { peakUnits = u; peakDate = sorted[i].date; }
+  }
+
+  // Average per reading entry
+  const avgPerEntry = readings.length > 0 ? units / readings.length : 0;
+
+  // Days remaining in month estimate
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  const dayOfMonth  = now.getDate();
+  const daysLeft    = daysInMonth - dayOfMonth;
+
+  // Projected total units by month end
+  const projectedTotal = dailyAvg ? units + (dailyAvg * daysLeft) : null;
+
+  // Cost per unit (blended)
+  const tariff = document.getElementById('g-tariff-' + mid)?.value || 'P';
+  const fpa    = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  const bill   = calcBill(units, tariff, fpa);
+  const costPerUnit = (bill && units > 0) ? bill.current / units : null;
+
+  // Rs per day
+  const rsPerDay = (bill && daySpan > 1) ? bill.current / daySpan : null;
+
+  // Projected bill at month end
+  const projectedBill = projectedTotal ? calcBill(Math.round(projectedTotal), tariff, fpa) : null;
+
+  return {
+    units, daySpan, dailyAvg, projected30, unitsPerInterval,
+    peakUnits, peakDate, avgPerEntry,
+    daysLeft, projectedTotal, costPerUnit, rsPerDay,
+    projectedBill, readingCount: readings.length
+  };
+}
+
+// ── Month selector ─────────────────────────────────────────────────────────
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+const now = new Date();
+const msel = document.getElementById('billingMonth');
+for (let i = 0; i < 12; i++) {
+  const d   = new Date(now.getFullYear(), now.getMonth() - 5 + i);
+  const opt = document.createElement('option');
+  opt.value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  opt.textContent = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) opt.selected = true;
+  msel.appendChild(opt);
+}
+msel.addEventListener('change', renderAll);
+
+// ── Formatting ─────────────────────────────────────────────────────────────
+function fmt(n)  { return 'Rs ' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function fmtN(n) { return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function fmtK(n) { return n >= 1000 ? (n/1000).toFixed(1)+'k' : n.toString(); }
+
+// ── Slab highlighter ──────────────────────────────────────────────────────
+function highlightCurrentSlabs() {
+  const u1 = totalUnits('m1');
+  const u2 = totalUnits('m2');
+  const t1 = document.getElementById('g-tariff-m1')?.value || 'P';
+  const t2 = document.getElementById('g-tariff-m2')?.value || 'P';
+
+  // Reset all
+  ['ps1','ps2','ns1','ns2','ns3','ns4','ns5','ns6','ns7','ns8'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('curr-slab');
+  });
+
+  function getSlabId(units, tariff) {
+    if (tariff === 'P') {
+      if (units <= 100) return 'ps1';
+      if (units <= 200) return 'ps2';
+      return 'ps2';
+    } else {
+      if (units <= 100) return 'ns1';
+      if (units <= 200) return 'ns2';
+      if (units <= 300) return 'ns3';
+      if (units <= 400) return 'ns4';
+      if (units <= 500) return 'ns5';
+      if (units <= 600) return 'ns6';
+      if (units <= 700) return 'ns7';
+      return 'ns8';
+    }
+  }
+
+  if (u1 > 0) { const el = document.getElementById(getSlabId(u1, t1)); if (el) el.classList.add('curr-slab'); }
+  if (u2 > 0) { const el = document.getElementById(getSlabId(u2, t2)); if (el) el.classList.add('curr-slab'); }
+}
+
+// ── Render Meter ────────────────────────────────────────────────────────────
+function renderMeter(m) {
+  const readings = state[m.id].readings;
+  const units    = totalUnits(m.id);
+  const tariff   = document.getElementById('g-tariff-' + m.id)?.value || 'P';
+  const fpa      = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  const bill     = calcBill(units, tariff, fpa);
+  const tLbl     = tariff === 'P' ? 'Protected' : 'Non-Protected';
+  const monthLbl = msel.options[msel.selectedIndex]?.text || '';
+  const stats    = advancedStats(m.id);
+
+  // Reading log
+  let logHtml;
+  if (!readings.length) {
+    logHtml = '<div class="log-empty">No readings yet — add one using Quick Entry above</div>';
+  } else {
+    const sorted = [...readings].sort((a,b) => new Date(a.date) - new Date(b.date));
+    const rows = sorted.map((r, i) => {
+      const origIdx = readings.indexOf(r);
+      const u = Math.max(0, r.curr - r.prev);
+      // Rs per day for this interval — find prev entry by date
+      const idx2 = sorted.indexOf(r);
+      let intervalDays = READING_INTERVAL_DAYS, rateStr = '—';
+      if (idx2 > 0) {
+        const prevDate = new Date(sorted[idx2-1].date);
+        const thisDate = new Date(r.date);
+        intervalDays = Math.max(1, Math.round((thisDate - prevDate) / (1000*60*60*24)));
+        const dailyU = u / intervalDays;
+        rateStr = dailyU.toFixed(1);
+      }
+      const remarksCell = r.remarks
+        ? `<span style="font-family:var(--sans);font-size:0.68rem;color:var(--amber2);font-style:italic;">${r.remarks}</span>`
+        : `<span style="color:var(--border);">—</span>`;
+      return `<tr>
+        <td>${r.date}</td>
+        <td>${r.prev.toLocaleString()}</td>
+        <td>${r.curr.toLocaleString()}</td>
+        <td class="td-units">${u.toLocaleString()}</td>
+        <td class="td-interval">${idx2 > 0 ? intervalDays+'d' : '—'}</td>
+        <td class="td-rate">${rateStr !== '—' ? rateStr+'/d' : '—'}</td>
+        <td title="${r.remarks || ''}">${remarksCell}</td>
+        <td><button class="del-btn" onclick="deleteReading('${m.id}',${origIdx})" title="Remove">&#10005;</button></td>
+      </tr>`;
+    }).join('');
+    logHtml = `<table class="log-table">
+      <thead><tr><th>Date</th><th>Prev</th><th>Curr</th><th>Units</th><th>Intv</th><th>U/Day</th><th>Remarks</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  // Stats grid
+  let statsHtml = '';
+  if (stats) {
+    const daysLeft = stats.daysLeft;
+    // Month progress
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+    const pct = Math.round((stats.daySpan / daysInMonth) * 100);
+
+    statsHtml = `
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-lbl">Daily Avg Usage</div>
+        <div class="stat-val" style="color:var(--amber2);">${stats.dailyAvg ? stats.dailyAvg.toFixed(2) : '—'}</div>
+        <div class="stat-sub">${stats.dailyAvg ? 'units / day' : 'need 2+ dates'}</div>
+      </div>
+      <div class="stat-box highlight">
+        <div class="stat-lbl">Projected Month</div>
+        <div class="stat-val" style="color:var(--amber);">${stats.projected30 ? Math.round(stats.projected30) : '—'}</div>
+        <div class="stat-sub">units in 30 days</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Projected Total</div>
+        <div class="stat-val" style="color:var(--text);">${stats.projectedTotal ? Math.round(stats.projectedTotal) : '—'}</div>
+        <div class="stat-sub">${daysLeft} days left</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Per Reading (~3d)</div>
+        <div class="stat-val" style="color:var(--blue);">${stats.unitsPerInterval ? stats.unitsPerInterval.toFixed(1) : '—'}</div>
+        <div class="stat-sub">units / interval</div>
+      </div>
+      <div class="stat-box ${stats.peakUnits > (stats.avgPerEntry * 1.5) ? 'red-box' : ''}">
+        <div class="stat-lbl">Peak Reading</div>
+        <div class="stat-val" style="color:var(--red);">${stats.peakUnits}</div>
+        <div class="stat-sub">${stats.peakDate || '—'}</div>
+      </div>
+      <div class="stat-box green-box">
+        <div class="stat-lbl">Cost / Unit</div>
+        <div class="stat-val" style="color:var(--green);">${stats.costPerUnit ? 'Rs '+stats.costPerUnit.toFixed(2) : '—'}</div>
+        <div class="stat-sub">blended rate</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Rs / Day</div>
+        <div class="stat-val" style="color:var(--amber2);">${stats.rsPerDay ? 'Rs '+stats.rsPerDay.toFixed(0) : '—'}</div>
+        <div class="stat-sub">current pace</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Avg Per Reading</div>
+        <div class="stat-val" style="color:var(--text);">${stats.avgPerEntry.toFixed(1)}</div>
+        <div class="stat-sub">units / entry</div>
+      </div>
+      <div class="stat-box highlight">
+        <div class="stat-lbl">Projected Bill</div>
+        <div class="stat-val" style="color:var(--amber);font-size:0.95rem;">${stats.projectedBill ? 'Rs '+Math.round(stats.projectedBill.current).toLocaleString() : '—'}</div>
+        <div class="stat-sub">at month end</div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap" style="margin-bottom:13px;">
+      <div class="progress-bar-lbl">
+        <span>Month Progress (${stats.daySpan} of ~${new Date(now.getFullYear(), now.getMonth()+1, 0).getDate()} days tracked)</span>
+        <span>${Math.min(pct,100)}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${Math.min(pct,100)}%;background:${pct > 80 ? 'var(--amber)' : 'var(--green)'};"></div>
+      </div>
+    </div>`;
+  }
+
+  // Bill breakdown
+  let billHtml;
+  if (!bill) {
+    billHtml = '<div class="bill-no-data">Enter a reading above to generate bill estimate</div>';
+  } else {
+    const slabRows = bill.lines.map(l =>
+      `<div class="bill-row">
+        <span class="bk">${l.lbl} &times; Rs ${l.rate}&nbsp; (${l.used} units)</span>
+        <span class="bv pos">Rs ${fmtN(l.cost)}</span>
+      </div>`
+    ).join('');
+
+    const fpaSign = bill.fpaAmt >= 0 ? '+' : '';
+
+    billHtml = `
+    <div class="bill-hdr">
+      <div>
+        <div class="bill-hdr-title">HESCO Consumer Bill Estimate</div>
+        <div class="bill-hdr-sub">Meter #${m.num} &middot; ${m.label} &middot; ${tLbl}</div>
+      </div>
+      <div class="bill-hdr-meta">
+        <div>${monthLbl}</div>
+        <div style="color:var(--amber2);font-size:.7rem;">${units.toLocaleString()} kWh</div>
+      </div>
+    </div>
+
+    <div class="bill-row grp-hdr"><span>A &mdash; Energy Charges (Tariff Slabs)</span></div>
+    ${slabRows}
+    <div class="bill-row sub-total">
+      <span class="bk">Sub-Total: Energy Charges</span>
+      <span class="bv">Rs ${fmtN(bill.energy)}</span>
+    </div>
+
+    <div class="bill-row grp-hdr"><span>B &mdash; Fuel Price Adjustment</span></div>
+    <div class="bill-row">
+      <span class="bk">FPA &nbsp; Rs ${fpa.toFixed(2)}/unit &times; ${units} units</span>
+      <span class="bv ${bill.fpaAmt >= 0 ? 'pos' : ''}">${fpaSign}Rs ${fmtN(bill.fpaAmt)}</span>
+    </div>
+
+    <div class="bill-row grp-hdr"><span>C &mdash; Government Surcharges (per unit)</span></div>
+    <div class="bill-row">
+      <span class="bk">FC Surcharge &nbsp; Rs 0.43/unit &times; ${units} units</span>
+      <span class="bv">Rs ${fmtN(bill.fcAmt)}</span>
+    </div>
+    <div class="bill-row">
+      <span class="bk">NJ Surcharge (Neelum Jhelum) &nbsp; Rs 0.10/unit &times; ${units} units</span>
+      <span class="bv">Rs ${fmtN(bill.njAmt)}</span>
+    </div>
+
+    <div class="bill-row grp-hdr"><span>D &mdash; Taxes &amp; Duties</span></div>
+    <div class="bill-row">
+      <span class="bk">Electricity Duty (ED) &nbsp; 1.5% of (Energy+FPA+FC+NJ) (Rs ${fmtN(bill.energy + bill.fpaAmt + bill.fcAmt + bill.njAmt)})</span>
+      <span class="bv">Rs ${fmtN(bill.edAmt)}</span>
+    </div>
+    <div class="bill-row">
+      <span class="bk">General Sales Tax (GST) &nbsp; 18% of (Energy+FPA+FC+NJ) (Rs ${fmtN(bill.energy + bill.fpaAmt + bill.fcAmt + bill.njAmt)})</span>
+      <span class="bv">Rs ${fmtN(bill.gstAmt)}</span>
+    </div>
+
+    <div class="bill-row grp-hdr"><span>E &mdash; Fixed Monthly Charges</span></div>
+    <div class="bill-row">
+      <span class="bk">TV License Fee (PTV)</span>
+      <span class="bv">Rs ${fmtN(bill.tv)}</span>
+    </div>
+    <div class="bill-row">
+      <span class="bk">Minimum Customer Charge (Single Phase)</span>
+      <span class="bv">Rs ${fmtN(bill.mr)}</span>
+    </div>
+
+    <div class="bill-row grand-total">
+      <span class="bk">&#9889; CURRENT BILL &mdash; Within Due Date</span>
+      <span class="bv">${fmt(bill.current)}</span>
+    </div>
+    <div class="bill-row late-row">
+      <span class="bk">&#9888; After Due Date (+10% Late Payment Surcharge)</span>
+      <span class="bv">${fmt(bill.current + bill.lateAmt)}</span>
+    </div>`;
+  }
+
+  return `<div class="mcard">
+    <div class="mcard-head">
+      <span class="mnum-badge">#${m.num}</span>
+      <span class="mname">${m.label}</span>
+      <span style="font-family:var(--mono);font-size:.62rem;color:var(--muted);margin-left:4px;">${units.toLocaleString()} units total</span>
+    </div>
+    <div class="mcard-body">
+      <div class="flex-btw">
+        <span class="lbl-sm">Reading Log</span>
+        ${readings.length ? `<button class="rst-btn" onclick="clearReadings('${m.id}')">Clear All</button>` : ''}
+      </div>
+      <div class="log-wrap">${logHtml}</div>
+      ${statsHtml}
+      <div class="bill-preview">${billHtml}</div>
+    </div>
+  </div>`;
+}
+
+// ── Combined Stats ──────────────────────────────────────────────────────────
+function renderCombinedStats() {
+  const fpa = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  const u1  = totalUnits('m1');
+  const u2  = totalUnits('m2');
+  const t1  = document.getElementById('g-tariff-m1')?.value || 'P';
+  const t2  = document.getElementById('g-tariff-m2')?.value || 'P';
+  const totalU = u1 + u2;
+  if (totalU === 0) { document.getElementById('combined-stats').innerHTML = ''; return; }
+
+  const s1 = advancedStats('m1');
+  const s2 = advancedStats('m2');
+  const b1 = calcBill(u1, t1, fpa);
+  const b2 = calcBill(u2, t2, fpa);
+
+  const totalDaily = ((s1?.dailyAvg||0) + (s2?.dailyAvg||0));
+  const totalProj  = ((s1?.projected30||0) + (s2?.projected30||0));
+  const totalBill  = (b1?.current||0) + (b2?.current||0);
+  const blendedRate = totalBill > 0 && totalU > 0 ? totalBill / totalU : 0;
+
+  document.getElementById('combined-stats').innerHTML = `
+    <div class="cs-item">
+      <div class="cs-lbl">Combined Daily Avg</div>
+      <div class="cs-val" style="color:var(--amber2);">${totalDaily > 0 ? totalDaily.toFixed(2) : '—'} u/day</div>
+      <div class="cs-sub">Both meters</div>
+    </div>
+    <div class="cs-item">
+      <div class="cs-lbl">Projected 30-Day</div>
+      <div class="cs-val" style="color:var(--amber);">${totalProj > 0 ? Math.round(totalProj) : '—'} units</div>
+      <div class="cs-sub">Combined projection</div>
+    </div>
+    <div class="cs-item">
+      <div class="cs-lbl">Blended Cost/Unit</div>
+      <div class="cs-val" style="color:var(--green);">${blendedRate > 0 ? 'Rs '+blendedRate.toFixed(2) : '—'}</div>
+      <div class="cs-sub">All-in rate</div>
+    </div>
+    <div class="cs-item">
+      <div class="cs-lbl">Combined Rs/Day</div>
+      <div class="cs-val" style="color:var(--amber2);">${totalDaily > 0 ? 'Rs '+(totalDaily*blendedRate).toFixed(0) : '—'}</div>
+      <div class="cs-sub">Estimated</div>
+    </div>`;
+}
+
+// ── Month History ───────────────────────────────────────────────────────────
+function renderHistory() {
+  const history = getHistory();
+  const el = document.getElementById('history-body');
+  if (!history.length) {
+    el.innerHTML = '<div class="history-empty">No archived months yet. Close the month above to save records.</div>';
+    return;
+  }
+  const rows = history.map((h, i) => `
+    <tr>
+      <td class="hist-month">${h.month}</td>
+      <td class="hist-units">${(h.m1Units||0).toLocaleString()}</td>
+      <td class="hist-bill">${h.m1Bill ? fmt(h.m1Bill) : '—'}</td>
+      <td class="hist-units">${(h.m2Units||0).toLocaleString()}</td>
+      <td class="hist-bill">${h.m2Bill ? fmt(h.m2Bill) : '—'}</td>
+      <td class="hist-bill" style="color:var(--amber);font-weight:500;">${fmt((h.m1Bill||0)+(h.m2Bill||0))}</td>
+      <td style="color:var(--blue);font-family:var(--mono);font-size:0.7rem;">${h.fpa||0}</td>
+      <td><button class="hist-del" onclick="deleteHistory(${i})" title="Delete">&#10005;</button></td>
+    </tr>`).join('');
+
+  el.innerHTML = `<table class="history-table">
+    <thead><tr>
+      <th>Month</th><th>A Units</th><th>A Bill</th><th>B Units</th><th>B Bill</th><th>Total</th><th>FPA</th><th></th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function deleteHistory(i) {
+  if (!confirm('Delete this history record?')) return;
+  const h = getHistory();
+  h.splice(i, 1);
+  saveHistory(h);
+  renderHistory();
+}
+
+function clearHistory() {
+  if (!confirm('Clear ALL month history? This cannot be undone.')) return;
+  saveHistory([]);
+  renderHistory();
+}
+
+// ── Month Close Modal ───────────────────────────────────────────────────────
+function openCloseModal() {
+  const monthLbl = msel.options[msel.selectedIndex]?.text || '';
+  const fpa  = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  const u1   = totalUnits('m1');
+  const u2   = totalUnits('m2');
+  const t1   = document.getElementById('g-tariff-m1')?.value || 'P';
+  const t2   = document.getElementById('g-tariff-m2')?.value || 'P';
+  const b1   = calcBill(u1, t1, fpa);
+  const b2   = calcBill(u2, t2, fpa);
+  const total = (b1?.current||0) + (b2?.current||0);
+
+  document.getElementById('modal-summary').innerHTML = `
+    <div class="ms-row"><span class="mk">Billing Month</span><span class="mv">${monthLbl}</span></div>
+    <div class="ms-row"><span class="mk">Meter A (#80109) — ${u1} units</span><span class="mv">${b1 ? fmt(b1.current) : 'No data'}</span></div>
+    <div class="ms-row"><span class="mk">Meter B (#80118) — ${u2} units</span><span class="mv">${b2 ? fmt(b2.current) : 'No data'}</span></div>
+    <div class="ms-row"><span class="mk">FPA Applied</span><span class="mv">Rs ${fpa.toFixed(2)}/unit</span></div>
+    <div class="ms-row total"><span class="mk">&#9889; Total Both Meters</span><span class="mv">${fmt(total)}</span></div>`;
+
+  document.getElementById('closeModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('closeModal').classList.remove('open');
+}
+
+function confirmCloseMonth() {
+  const monthVal = msel.value;
+  const monthLbl = msel.options[msel.selectedIndex]?.text || monthVal;
+  const fpa  = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  const u1   = totalUnits('m1');
+  const u2   = totalUnits('m2');
+  const t1   = document.getElementById('g-tariff-m1')?.value || 'P';
+  const t2   = document.getElementById('g-tariff-m2')?.value || 'P';
+  const b1   = calcBill(u1, t1, fpa);
+  const b2   = calcBill(u2, t2, fpa);
+
+  const history = getHistory();
+  // Avoid duplicate months
+  const existing = history.findIndex(h => h.monthVal === monthVal);
+  const record = {
+    monthVal, month: monthLbl,
+    m1Units: u1, m1Bill: b1?.current||0, m1Tariff: t1,
+    m2Units: u2, m2Bill: b2?.current||0, m2Tariff: t2,
+    fpa, closedAt: new Date().toISOString()
+  };
+  if (existing >= 0) history[existing] = record;
+  else history.unshift(record);
+  saveHistory(history);
+
+  // Clear readings for fresh month
+  METERS.forEach(m => { state[m.id].readings = []; save(m.id); });
+
+  closeModal();
+  renderAll();
+  renderHistory();
+  alert(`✅ ${monthLbl} archived successfully! Readings cleared for new month.`);
+}
+
+// ── Export CSV ──────────────────────────────────────────────────────────────
+function exportMonth() {
+  const monthLbl = msel.options[msel.selectedIndex]?.text || 'month';
+  const fpa = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  let csv = 'Meter,Date,Prev Reading,Curr Reading,Units,Remarks\n';
+  METERS.forEach(m => {
+    const sorted = [...state[m.id].readings].sort((a,b)=>new Date(a.date)-new Date(b.date));
+    sorted.forEach(r => {
+      const u = Math.max(0, r.curr - r.prev);
+      csv += `${m.label} #${m.num},${r.date},${r.prev},${r.curr},${u},"${r.remarks||''}"\n`;
+    });
+  });
+  // Bill summary
+  csv += '\nBill Summary\n';
+  METERS.forEach(m => {
+    const u = totalUnits(m.id);
+    const t = document.getElementById('g-tariff-' + m.id)?.value || 'P';
+    const b = calcBill(u, t, fpa);
+    if (b) csv += `${m.label} #${m.num},${u} units,Rs ${b.current.toFixed(2)}\n`;
+  });
+
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `HESCO_${monthLbl.replace(' ','_')}.csv`;
+  a.click();
+}
+
+// ── Render All ──────────────────────────────────────────────────────────────
+function renderAll() {
+  document.getElementById('mgrid').innerHTML = METERS.map(renderMeter).join('');
+
+  const fpa = parseFloat(document.getElementById('g-fpa')?.value) || 0;
+  let grand = 0;
+  METERS.forEach(m => {
+    const u = totalUnits(m.id);
+    const t = document.getElementById('g-tariff-' + m.id)?.value || 'P';
+    const b = calcBill(u, t, fpa);
+    const slot = document.getElementById('comb-' + m.id);
+    if (slot) {
+      slot.querySelector('.camt').textContent = b ? fmt(b.current) : 'Rs 0';
+      slot.querySelector('.cmeta').textContent = u.toLocaleString() + ' units';
+    }
+    if (b) grand += b.current;
+  });
+
+  const gs = document.getElementById('comb-grand');
+  if (gs) {
+    gs.querySelector('.camt').textContent = fmt(grand);
+    gs.querySelector('.cmeta').textContent = 'Both meters combined';
+  }
+
+  renderCombinedStats();
+  highlightCurrentSlabs();
+  renderHistory();
+
+  // Update month close desc
+  const monthLbl = msel.options[msel.selectedIndex]?.text || '';
+  document.getElementById('mc-desc').textContent =
+    `Archive ${monthLbl} readings and bill to history. Clears current readings for fresh start.`;
+}
+
+// ── Quick Entry ─────────────────────────────────────────────────────────────
+function qeCalc(mid) {
+  const p = document.getElementById('qe-prev-' + mid);
+  const c = document.getElementById('qe-curr-' + mid);
+  const u = document.getElementById('qe-units-' + mid);
+  const pVal = p.value.trim(), cVal = c.value.trim();
+  if (pVal === '' || cVal === '') { u.value = ''; u.classList.remove('err'); return; }
+  const diff = parseFloat(cVal) - parseFloat(pVal);
+  u.value = diff >= 0 ? diff : '';
+  u.classList.toggle('err', diff < 0);
+}
+
+function submitAll() {
+  const date = document.getElementById('qe-date').value;
+  if (!date) { alert('Please select a date.'); return; }
+  const remarks = document.getElementById('qe-remarks').value.trim();
+
+  let added = 0, errors = [];
+  [['m1','Meter A (80109)'], ['m2','Meter B (80118)']].forEach(([mid, lbl]) => {
+    const pv = document.getElementById('qe-prev-' + mid).value.trim();
+    const cv = document.getElementById('qe-curr-' + mid).value.trim();
+    if (pv === '' && cv === '') return;
+    const prev = parseFloat(pv), curr = parseFloat(cv);
+    if (isNaN(prev) || isNaN(curr)) { errors.push(lbl + ': enter both Previous and Current readings.'); return; }
+    if (curr < prev)               { errors.push(lbl + ': Current reading cannot be less than Previous.'); return; }
+    state[mid].readings.push({ date, prev, curr, remarks });
+    save(mid);
+    added++;
+  });
+
+  if (errors.length) alert('Issues found:\n\n' + errors.join('\n'));
+  if (added > 0) {
+    ['qe-prev-m1','qe-curr-m1','qe-units-m1','qe-prev-m2','qe-curr-m2','qe-units-m2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.value = ''; el.classList.remove('err'); }
+    });
+    document.getElementById('qe-remarks').value = '';
+    renderAll();
+  }
+}
+
+function deleteReading(mid, idx) {
+  state[mid].readings.splice(idx, 1);
+  save(mid);
+  renderAll();
+}
+
+function clearReadings(mid) {
+  if (confirm('Clear all readings for this meter?')) {
+    state[mid].readings = [];
+    save(mid);
+    renderAll();
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('closeModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Service Worker Registration (PWA offline support) ────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(() => console.log('[HESCO] Service Worker registered.'))
+    .catch(e => console.warn('[HESCO] SW registration failed:', e));
+}
+
+document.getElementById('qe-date').value = new Date().toISOString().split('T')[0];
+
+// Load all data from IndexedDB, then render
+loadAllState();
+</script>
+</body>
+</html>
